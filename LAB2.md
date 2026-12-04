@@ -39,7 +39,7 @@
 
 ### Диаграмма
 
-![System Context](./docs/c4/01-context.png)
+![System Context](./Context.png)
 
 ### Описание элементов
 
@@ -64,7 +64,7 @@
 
 ### Диаграмма
 
-![Containers](./docs/c4/02-containers.png)
+![Containers](./Containers.png)
 
 ### Описание контейнеров
 
@@ -86,7 +86,7 @@
 
 ### Диаграмма
 
-![Components API](./docs/c4/03-components-api.png)
+![Components API](./APIComponents.png)
 
 ### Описание компонентов
 
@@ -112,7 +112,7 @@
 
 ### Диаграмма
 
-![Components API](./docs/c4/03-components-api.png)
+![Components Web SPA](./WebComponents.png)
 
 ### Описание компонентов
 
