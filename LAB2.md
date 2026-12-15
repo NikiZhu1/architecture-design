@@ -64,7 +64,7 @@
 
 ### Диаграмма
 
-![Containers](./Containers.png)
+![Containers](./Containers_1.png)
 
 ### Описание контейнеров
 
@@ -86,7 +86,7 @@
 
 ### Диаграмма
 
-![Components API](./APIComponents.png)
+![Components API](./APIComponents_1.png)
 
 ### Описание компонентов
 
