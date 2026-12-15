@@ -29,7 +29,7 @@
 
 1. [Диаграмма контейнеров](#1-диаграмма-контейнеров)
 2. [Диаграмма компонентов](#2-диаграмма-компонентов)
-3. [Диаграмма последовательностей](#3-диаграмма-последовательностей)
+3. [Диаграмма последовательностей](#3-диаграмма-последовательности)
 4. [Модель базы данных](#4-модель-базы-данных)
 5. [Применение основных принципов разработки](#5-применение-основных-принципов-разработки)
 6. [Дополнительные принципы разработки](#6-дополнительные-принципы-разработки)
@@ -38,24 +38,27 @@
 
 ## 1. Диаграмма контейнеров
 
-<Вводное предложение: какая диаграмма из работы №2, что именно выделено.>
+Детализируемый контейнер: **Сервер приложения**
 
-![Диаграмма контейнеров](./docs/c4/02-containers.png)
-
-<Обозначить детализируемый контейнер.>
+<img width="1765" height="782" alt="image" src="https://github.com/user-attachments/assets/8148f218-2e43-4022-a4df-a59d95556656" />
 
 ---
 
 ## 2. Диаграмма компонентов
 
-![Диаграмма компонентов](./docs/c4/03-components.png)
+Детализируемые компоненты: **PlanningController**, **SchedulingService**, **CalendarAdapter**, **TaskRepository**, **ScheduleRepository**, **Внешний календарь**.
+
+<img width="1743" height="1039" alt="image" src="https://github.com/user-attachments/assets/fcb574a5-1abb-4f81-a3cd-ac6b33fade57" />
 
 | № | Компонент | Роль | Функциональное требование | Файл с кодом |
 |---|---|---|---|---|
-| [1] | `<СлужбаБронирования>` | Служба | ФТ-XX | `src/server/services/booking.service.ts` |
-| [2] | `<ПравилаДоступности>` | Предметная область | ФТ-XX | `src/server/domain/availability.ts` |
-| [3] | `<ХранилищеБронирований>` | Хранилище | — | `src/server/repositories/booking.repository.ts` |
-| … | | | | |
+| [1] | PlanningController | Контроллер | FR-04, FR-05 | `src/server/controllers/planning.controller.ts` |
+| [2] | SchedulingService | Служба / предметная логика | FR-04, FR-05 | `src/server/services/scheduling.service.ts` |
+| [3] | CalendarAdapter | Интеграция | FR-09, FR-05 | `src/server/integrations/calendar.adapter.ts` |
+| [4] | TaskRepository | Хранилище | FR-02, FR-03, FR-05 | `src/server/repositories/task.repository.ts` |
+| [5] | ScheduleRepository | Хранилище | FR-04, FR-06 | `src/server/repositories/schedule.repository.ts` |
+| [6] | База данных (PostgreSQL) | Хранилище данных | — | `src/server/database/entities/` |
+| [7] | Внешний календарь (Google Calendar API) | Внешняя система | FR-09, FR-05 | Внешний сервис, собственного файла в проекте нет |
 
 ---
 
