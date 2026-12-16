@@ -86,77 +86,292 @@
 
 ## 5. Применение основных принципов разработки
 
+В проекте нет классов с точными именами `PlanningController`, `SchedulingService`, `CalendarAdapter`, `TaskRepository`, `ScheduleRepository`. Их функциональные аналоги:
+
+- `ToDoController` — контроллер планирования;
+- `ToDoPlanningService` — сервис планирования;
+- `UserCalendarService` — адаптация и обработка календарей;
+- `ToDoRepository` — хранилище задач;
+- `ScheduledTaskRepository` — хранилище запланированных сегментов.
+
 ### 5.1 KISS — «делай проще»
 
-**Где:** `<файл>`.
+**Где:** `WebApplication1/Controllers/ToDoController.cs`.
 
-```typescript
+```csharp
+[HttpPost("plan")]
+public async Task<IActionResult> PlanAsync(
+    [FromBody] List<PlanningEventDto>? events,
+    [FromQuery] string? timeZoneId = null)
+{
+    var authorizedUserId = GetAuthorizedUserId();
+    if (authorizedUserId is null)
+        return Unauthorized("Invalid token");
+
+    var planningEvents = events?
+        .Select(x => new PlanningCalendarEvent(
+            x.Title,
+            x.Start,
+            x.End))
+        .ToList();
+
+    var result = await toDoPlanningService.PlanAsync(
+        authorizedUserId.Value,
+        timeZoneId,
+        planningEvents);
+
+    return Ok(result);
+}
 ```
 
-**Что даёт:** <1–2 предложения.>
+**Что даёт:** контроллер выполняет только проверку пользователя, преобразование DTO и вызов сервиса. Сложная логика планирования не смешивается с обработкой HTTP-запроса.
 
 ### 5.2 YAGNI — «не понадобится — не делай»
 
-**Где:** `<файл либо описание того, что сознательно не реализовано>`.
+**Где:** `WebApplication1/BusinessLogic/Services/UserCalendarService.cs`.
 
-```typescript
+```csharp
+private static string NormalizeFormat(string format)
+{
+    if (string.IsNullOrWhiteSpace(format))
+        throw new ArgumentException("Format is required.");
+
+    var normalized = format.Trim().ToLowerInvariant();
+
+    if (normalized != IcsFormat && normalized != GoogleFormat)
+        throw new ArgumentException(
+            "Format must be either 'ics' or 'google'.");
+
+    return normalized;
+}
 ```
 
-**Что даёт:** <…>
+**Что даёт:** сервис поддерживает только реально необходимые форматы календарей — `ics` и `google`. Код не содержит преждевременных адаптеров для форматов, которые пока не используются.
 
 ### 5.3 DRY — «не повторяйся»
 
-**Где:** `<файл>`.
+**Где:** `WebApplication1/JsonConverters/FlexibleDateTimeJsonConverters.cs`.
 
-```typescript
+```csharp
+public sealed class FlexibleNullableDateTimeJsonConverter
+    : JsonConverter<DateTime?>
+{
+    private readonly FlexibleDateTimeJsonConverter _inner = new();
+
+    public override DateTime? Read(
+        ref Utf8JsonReader reader,
+        Type typeToConvert,
+        JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Null)
+            return null;
+
+        return _inner.Read(
+            ref reader,
+            typeof(DateTime),
+            options);
+    }
+
+    public override void Write(
+        Utf8JsonWriter writer,
+        DateTime? value,
+        JsonSerializerOptions options)
+    {
+        if (value is null)
+        {
+            writer.WriteNullValue();
+            return;
+        }
+
+        _inner.Write(writer, value.Value, options);
+    }
+}
 ```
 
-**Что даёт:** <…>
+**Что даёт:** логика разбора дат находится в одном `FlexibleDateTimeJsonConverter`. Nullable-конвертер повторно использует её вместо копирования всех форматов и правил парсинга.
 
 ### 5.4 SRP — принцип единственной ответственности
 
-**Где:** `<файлы>`.
+**Где:** `WebApplication1/DataAccess/Repositories/ToDoRepository.cs`.
 
-```typescript
+```csharp
+internal class ToDoRepository(AppContext context)
+    : IToDoRepository
+{
+    public async Task AddAsync(ToDo toDo)
+    {
+        await context.ToDos.AddAsync(toDo);
+        await context.SaveChangesAsync();
+    }
+
+    public async Task<ToDo?> GetByIdAsync(int id)
+    {
+        return await context.ToDos
+            .FirstOrDefaultAsync(x => x.Id == id);
+    }
+
+    public async Task<IEnumerable<ToDo>> GetByUserIdAsync(int userId)
+    {
+        return await context.ToDos
+            .Where(x => x.UserId == userId)
+            .ToListAsync();
+    }
+}
 ```
 
-**Что даёт:** <…>
+**Что даёт:** `ToDoRepository` отвечает только за сохранение и чтение задач через Entity Framework Core. Бизнес-правила планирования и проверка прав пользователей находятся в других слоях.
 
 ### 5.5 OCP — принцип открытости/закрытости
 
-**Где:** `<файл>`.
+**Где:** `WebApplication1/Controllers/ToDoController.cs` и `BusinessLogic/Services/Interfaces/IToDoPlanningService.cs`.
 
-```typescript
+```csharp
+public class ToDoController(
+    IToDoService toDoService,
+    ITimePlanService timePlanService,
+    IToDoPlanningService toDoPlanningService)
+    : ControllerBase
+{
+    [HttpPost("plan")]
+    public async Task<IActionResult> PlanAsync(
+        [FromBody] List<PlanningEventDto>? events,
+        [FromQuery] string? timeZoneId = null)
+    {
+        var planningEvents = events?
+            .Select(x => new PlanningCalendarEvent(
+                x.Title,
+                x.Start,
+                x.End))
+            .ToList();
+
+        var result = await toDoPlanningService.PlanAsync(
+            GetAuthorizedUserId()!.Value,
+            timeZoneId,
+            planningEvents);
+
+        return Ok(result);
+    }
+}
 ```
 
-**Что даёт:** <…>
+```csharp
+public interface IToDoPlanningService
+{
+    Task<ToDoPlanningResult> PlanAsync(
+        int userId,
+        string? timeZoneId,
+        IReadOnlyCollection<PlanningCalendarEvent>? externalEvents = null,
+        CancellationToken cancellationToken = default);
+}
+```
+
+**Что даёт:** контроллер закрыт от изменений при добавлении нового алгоритма планирования. Можно создать другую реализацию `IToDoPlanningService`, не изменяя код контроллера.
 
 ### 5.6 LSP — принцип подстановки Барбары Лисков
 
-**Где:** `<файл>`.
+**Где:** `DataAccess/Repositories/Interfaces/IScheduledTaskRepository.cs` и `DataAccess/Repositories/ScheduledTaskRepository.cs`.
 
-```typescript
+```csharp
+public interface IScheduledTaskRepository
+{
+    Task AddAsync(ScheduledTask scheduledTask);
+    Task AddRangeAsync(IEnumerable<ScheduledTask> scheduledTasks);
+    Task UpdateAsync(ScheduledTask scheduledTask);
+    Task DeleteAsync(int id);
+    Task DeleteByIdsAsync(IEnumerable<int> ids);
+    Task<ScheduledTask?> GetByIdAsync(int id);
+    Task<IEnumerable<ScheduledTask>> GetByTaskIdAsync(int taskId);
+}
 ```
 
-**Что даёт:** <…>
+```csharp
+internal class ScheduledTaskRepository(AppContext context)
+    : IScheduledTaskRepository
+{
+    public async Task<ScheduledTask?> GetByIdAsync(int id)
+    {
+        return await context.ScheduledTasks
+            .FirstOrDefaultAsync(x => x.Id == id);
+    }
+
+    public async Task<IEnumerable<ScheduledTask>> GetByTaskIdAsync(
+        int taskId)
+    {
+        return await context.ScheduledTasks
+            .Where(x => x.TaskId == taskId)
+            .ToListAsync();
+    }
+}
+```
+
+**Что даёт:** `ScheduledTaskRepository` можно подставить вместо любой другой реализации `IScheduledTaskRepository`. Клиенты работают с контрактом репозитория и не зависят от конкретного способа хранения данных.
 
 ### 5.7 ISP — принцип разделения интерфейсов
 
-**Где:** `<файл>`.
+**Где:** `BusinessLogic/Services/Interfaces/IToDoPlanningService.cs` и `ITimeSlotService.cs`.
 
-```typescript
+```csharp
+public interface IToDoPlanningService
+{
+    Task<ToDoPlanningResult> PlanAsync(
+        int userId,
+        string? timeZoneId,
+        IReadOnlyCollection<PlanningCalendarEvent>? externalEvents = null,
+        CancellationToken cancellationToken = default);
+}
 ```
 
-**Что даёт:** <…>
+```csharp
+public interface ITimeSlotService
+{
+    Task AddAsync(TimeSlot timeSlot);
+    Task<bool> UpdateAsync(TimeSlot timeSlot);
+    Task<bool> DeleteAsync(int id);
+    Task<TimeSlot?> GetByIdAsync(int id);
+    Task<IEnumerable<TimeSlot>> GetByTimePlanIdAsync(int timePlanId);
+}
+```
+
+**Что даёт:** разные клиенты зависят только от узких интерфейсов своей области. Планировщику не требуется подключать методы работы со слотами, а потребителю временных слотов — методы планирования задач.
 
 ### 5.8 DIP — принцип инверсии зависимостей
 
-**Где:** `<файл>`.
+**Где:** `WebApplication1/BusinessLogic/Services/ToDoPlanningService.cs`.
 
-```typescript
+```csharp
+internal sealed class ToDoPlanningService(
+    IToDoRepository toDoRepository,
+    ITimeSlotRepository timeSlotRepository,
+    IScheduledTaskRepository scheduledTaskRepository)
+    : IToDoPlanningService
+{
+    public async Task<ToDoPlanningResult> PlanAsync(
+        int userId,
+        string? timeZoneId,
+        IReadOnlyCollection<PlanningCalendarEvent>? externalEvents = null,
+        CancellationToken cancellationToken = default)
+    {
+        var allToDos =
+            (await toDoRepository.GetByUserIdAsync(userId)).ToList();
+
+        var existingScheduled =
+            (await scheduledTaskRepository
+                .GetByTaskIdsAsync(allToDos.Select(x => x.Id)))
+            .ToList();
+
+        // Алгоритм планирования...
+    }
+}
 ```
 
-**Что даёт:** <…>
+```csharp
+serviceCollection.AddScoped<IToDoRepository, ToDoRepository>();
+serviceCollection.AddScoped<ITimeSlotRepository, TimeSlotRepository>();
+serviceCollection.AddScoped<IScheduledTaskRepository,
+    ScheduledTaskRepository>();
+```
+
+**Что даёт:** бизнес-логика зависит от абстракций репозиториев, а не от Entity Framework Core или конкретной базы данных. Реализацию можно заменить, например на тестовую или работающую с другим хранилищем.
 
 ---
 
