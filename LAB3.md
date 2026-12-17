@@ -47,15 +47,16 @@
 
 Детализируемые компоненты: **PlanningController**, **SchedulingService**, **CalendarAdapter**, **TaskRepository**, **ScheduleRepository**.
 
-<img width="1743" height="1039" alt="image" src="https://github.com/user-attachments/assets/fcb574a5-1abb-4f81-a3cd-ac6b33fade57" />
+<img width="1352" height="874" alt="image" src="https://github.com/user-attachments/assets/7dd10f0a-d8c1-4bf3-8469-c1606d862312" />
+
 
 | № | Компонент | Роль | Функциональное требование | Файл с кодом |
 |---|---|---|---|---|
-| [1] | PlanningController | Контроллер | FR-04, FR-05 | `src/server/controllers/planning.controller.ts` |
-| [2] | SchedulingService | Служба / предметная логика | FR-04, FR-05 | `src/server/services/scheduling.service.ts` |
-| [3] | CalendarAdapter | Интеграция | FR-09, FR-05 | `src/server/integrations/calendar.adapter.ts` |
-| [4] | TaskRepository | Хранилище | FR-02, FR-03, FR-05 | `src/server/repositories/task.repository.ts` |
-| [5] | ScheduleRepository | Хранилище | FR-04, FR-06 | `src/server/repositories/schedule.repository.ts` |
+| [1] | PlanningController | Контроллер   | FR-04, FR-05        | `src/server/Controllers/ToDoController.cs`                 | 
+| [2] | SchedulingService  | Сервис       | FR-04, FR-05        | `src/server/BusinessLogic/Services/ToDoPlanningService.cs` |
+| [3] | CalendarAdapter    | Интеграция   | FR-09, FR-05        | `src/server/BusinessLogic/Services/UserCalendarService.cs` | 
+| [4] | TaskRepository     | Репозиторий  | FR-02, FR-03, FR-05 | `src/server/DataAccess/Repositories/ToDoRepository.cs`     |
+| [5] | ScheduleRepository | Репозиторий  | FR-04, FR-06        | `src/server/ScheduledTaskRepository.cs`                    |
 
 ---
 
@@ -82,14 +83,6 @@
 ---
 
 ## 5. Применение основных принципов разработки
-
-В проекте нет классов с точными именами `PlanningController`, `SchedulingService`, `CalendarAdapter`, `TaskRepository`, `ScheduleRepository`. Их функциональные аналоги:
-
-- `ToDoController` — контроллер планирования;
-- `ToDoPlanningService` — сервис планирования;
-- `UserCalendarService` — адаптация и обработка календарей;
-- `ToDoRepository` — хранилище задач;
-- `ScheduledTaskRepository` — хранилище запланированных сегментов.
 
 ### 5.1 KISS — «делай проще»
 
@@ -402,6 +395,6 @@ serviceCollection.AddScoped<IScheduledTaskRepository,
 
 **Что это:** Подход, при котором создаётся экспериментальная реализация для проверки технической возможности и работоспособности определённой идеи. Такой прототип не обязательно должен обладать полноценным интерфейсом или быть готовым к использованию.
 
-**Применимость в проекте:** PoC можно использовать для проверки алгоритма автоматического распределения задач. Например, реализовать небольшой прототип, который получает несколько задач с разными приоритетами, длительностью и дедлайнами, а затем пытается разместить их в доступных временных интервалах.
+**Применимость в проекте:** В постановке задачи уже определены основные функции системы и необходимость автоматического распределения задач. Отдельная исследовательская задача, требующая предварительной проверки принципиальной возможности реализации, отсутствует. Поэтому создание отдельного PoC не является необходимым этапом разработки.
 
-**Заключение:** применяем, потому что предварительная проверка алгоритма позволит выявить проблемы с распределением задач и обработкой временных ограничений до его интеграции в основную систему.
+**Заключение:** отклоняем, поскольку проект не предполагает исследования или проверки новой технической концепции. Разработку алгоритма планирования целесообразно сразу выполнять в составе основной системы.
